@@ -1,0 +1,74 @@
+name: Build IPA (Unsigned, Xcode 26)
+
+on:
+  workflow_dispatch:
+    inputs:
+      scheme:
+        description: "Scheme name (default: auto-detect from .xcodeproj)"
+        required: false
+        type: string
+      configuration:
+        description: "Release or Debug"
+        required: false
+        type: string
+        default: Release
+
+jobs:
+  build:
+    name: Build & Package IPA
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          path: app-source
+
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.app
+          xcodebuild -version
+          swift --version
+
+      - name: Detect scheme & build archive (NO SIGNING)
+        working-directory: app-source
+        id: build
+        run: |
+          SCHEME="${{ inputs.scheme }}"
+          if [ -z "$SCHEME" ]; then
+            SCHEME=$(ls *.xcodeproj 2>/dev/null | head -1 | sed 's/\.xcodeproj//')
+            if [ -z "$SCHEME" ]; then
+              SCHEME=$(find . -name "*.xcodeproj" -maxdepth 3 | head -1 | xargs basename | sed 's/\.xcodeproj//')
+            fi
+          fi
+          echo "SCHEME=$SCHEME" >> $GITHUB_OUTPUT
+          echo "🔨 Building $SCHEME (unsigned)..."
+
+          xcodebuild -project *.xcodeproj -scheme "$SCHEME" \
+            -sdk iphoneos \
+            -configuration "${{ inputs.configuration }}" \
+            -archivePath "$GITHUB_WORKSPACE/build/$SCHEME.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            archive 2>&1 | tee "$GITHUB_WORKSPACE/build/build.log"
+
+      - name: Package as IPA (manual, no exportArchive)
+        run: |
+          SCHEME="${{ steps.build.outputs.SCHEME }}"
+          APP_PATH=$(find "$GITHUB_WORKSPACE/build/$SCHEME.xcarchive/Products/Applications" -name "*.app" | head -1)
+          echo "📦 App found: $APP_PATH"
+          mkdir -p "$GITHUB_WORKSPACE/build/Payload"
+          cp -R "$APP_PATH" "$GITHUB_WORKSPACE/build/Payload/"
+          cd "$GITHUB_WORKSPACE/build"
+          zip -r "$SCHEME-unsigned.ipa" Payload/ -x "*.DS_Store"
+          echo "✅ IPA: $GITHUB_WORKSPACE/build/$SCHEME-unsigned.ipa"
+          ls -lh "$SCHEME-unsigned.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa-${{ steps.build.outputs.SCHEME }}
+          path: ${{ github.workspace }}/build/*.ipa
+          retention-days: 7
