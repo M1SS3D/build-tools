@@ -45,14 +45,33 @@ git checkout -b "$TMP_BRANCH" 2>/dev/null || git checkout "$TMP_BRANCH"
 # Limpiar carpeta app-source anterior y copiar el proyecto
 rm -rf app-source
 mkdir -p app-source
+
+# Exclusiones por defecto + .buildignore opcional del proyecto.
+# .buildignore: un patrón por línea (estilo rsync). Sirve para NO subir
+# carpetas pesadas o ajenas a la app (ej. LumenMusic-Rust, IPAs viejas).
+EXCLUDES=(--exclude=build/ --exclude=DerivedData/ --exclude=.git/ --exclude=Pods/ --exclude=.DS_Store)
+BUILDIGNORE="$LOCAL_PROJECT/.buildignore"
+SRC_DIR="$LOCAL_PROJECT"
 if [[ "$LOCAL_PROJECT" == *.xcodeproj ]]; then
-  # Si pasan el .xcodeproj, copiar la carpeta padre
-  cp -R "$(dirname "$LOCAL_PROJECT")"/* app-source/ 2>/dev/null || cp -R "$(dirname "$LOCAL_PROJECT")/." app-source/
-else
-  cp -R "$LOCAL_PROJECT"/* app-source/ 2>/dev/null || cp -R "$LOCAL_PROJECT"/. app-source/
+  # Si pasan el .xcodeproj, la raíz del proyecto es la carpeta padre
+  SRC_DIR="$(dirname "$LOCAL_PROJECT")"
+  BUILDIGNORE="$(dirname "$LOCAL_PROJECT")/.buildignore"
 fi
-# Excluir carpetas innecesarias
-rm -rf app-source/build app-source/DerivedData app-source/.git app-source/Pods 2>/dev/null || true
+if [ -f "$BUILDIGNORE" ]; then
+  echo "📄 Aplicando exclusiones de: $BUILDIGNORE"
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%%#*}"                                # quitar comentarios
+    [ -n "${line//[[:space:]]/}" ] && EXCLUDES+=("--exclude=$line")
+  done < "$BUILDIGNORE"
+fi
+
+if command -v rsync &>/dev/null; then
+  rsync -a "${EXCLUDES[@]}" "$SRC_DIR/" app-source/
+else
+  # Fallback sin rsync (luego se borran las carpetas pesadas a mano)
+  cp -R "$SRC_DIR"/. app-source/
+  rm -rf app-source/build app-source/DerivedData app-source/.git app-source/Pods 2>/dev/null || true
+fi
 
 git add app-source/
 git commit -m "Build source: $PROJECT_NAME ($TIMESTAMP)" --allow-empty

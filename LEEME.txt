@@ -1,0 +1,97 @@
+================================================================================
+  GUIA RAPIDA — Build IPA con GitHub Actions (Xcode 26) desde Catalina
+================================================================================
+
+TODO ESTO SE HACE EN CATALINA. No necesitas Tahoe para compilar.
+GitHub Actions usa Xcode 26 en la nube (gratis, 2000 min/mes).
+
+================================================================================
+PASO 0: Preparar PATH (solo 1 vez en Catalina)
+================================================================================
+    echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
+    source ~/.zshrc
+    gh --version   # debe decir: gh version 2.103.3
+
+(Ya tienes gh instalado en ~/bin/gh — se copió desde Tahoe)
+
+================================================================================
+PASO 1: Autenticarte en GitHub (solo 1 vez)
+================================================================================
+    gh auth login
+    - GitHub.com -> HTTPS -> Yes -> Login with a web browser
+    - Se abre Safari: inicia sesion y autoriza
+    - Vuelve a Terminal: "Authentication complete"
+
+================================================================================
+PASO 2: Crear el repo en GitHub (solo 1 vez)
+================================================================================
+    cd ~/build-tools
+    gh repo create build-tools --private --source=. --push
+
+    Esto crea: https://github.com/TU_USUARIO/build-tools (privado)
+    y sube el workflow .github/workflows/build-ipa.yml automaticamente
+
+================================================================================
+PASO 3: ¿Como conecta build.sh con el repo?
+================================================================================
+    NO hay que configurar nada. Funciona asi:
+
+    1. `gh auth login` guarda tu token en ~/.config/gh/hosts.yml
+    2. `gh repo create` crea el repo usando ese token
+    3. `build.sh` usa el MISMO token para:
+       - Hacer push del codigo a una rama temporal del repo
+       - Disparar el workflow via `gh workflow run`
+       - Descargar el IPA resultante via `gh run download`
+
+    El script obtiene tu usuario automaticamente con: `gh api user --jq .login`
+    y asume que el repo se llama "build-tools" (el que creaste en Paso 2).
+
+================================================================================
+PASO 4: Compilar CUALQUIER proyecto
+================================================================================
+    ~/build-tools/build.sh /ruta/a/tu/proyecto
+
+    Ejemplos:
+        ~/build-tools/build.sh ~/Proyectos/MiApp
+        ~/build-tools/build.sh ~/Proyectos/MiApp.xcodeproj
+        ~/build-tools/build.sh ~/Proyectos/OtraApp MiScheme
+
+    Que hace el script:
+      1. Copia tu proyecto a app-source/ dentro de ~/build-tools
+      2. Hace commit y push a una rama temporal (build-NombreApp-123456)
+      3. Dispara el workflow build-ipa.yml en esa rama
+      4. GitHub Actions (macos-15, Xcode 26) compila SIN firmar
+      5. Empaqueta el .app como .ipa manualmente (Payload/ + zip)
+      6. Descarga el .ipa a ~/BuildOutput/NombreApp_FECHA/
+      7. Borra la rama temporal de GitHub
+
+    Tarda 3-6 minutos. Veras progreso en pantalla.
+
+================================================================================
+PASO 5: Instalar el IPA en tu iPhone
+================================================================================
+    1. AirDrop el .ipa desde ~/BuildOutput/... a tu iPhone
+    2. En iPhone, abre SideStore -> My Apps -> + -> selecciona el .ipa
+       SideStore lo re-firma con tu Apple ID (gratis) -> 7 dias auto-refresh
+    3. O abre LiveContainer -> + -> Import -> selecciona el .ipa
+
+================================================================================
+PASO 6: Compartir con tu hermano
+================================================================================
+    Pásale el .ipa. El instala SideStore con SU Apple ID -> re-firma -> listo.
+    No necesita UDID, no paga $99.
+
+================================================================================
+NO NECESITAS: secrets, certificados .p12, provisioning profiles, Apple Dev $99
+================================================================================
+    El IPA sale SIN FIRMAR de GitHub Actions.
+    SideStore/LiveContainer lo firman EN EL IPHONE con tu Apple ID gratis.
+
+================================================================================
+SI ALGO FALLA
+================================================================================
+    - Ver logs: https://github.com/TU_USUARIO/build-tools/actions
+    - El script imprime la URL exacta del run si falla
+    - En la proxima sesion, dime el error y lo arreglamos
+
+================================================================================

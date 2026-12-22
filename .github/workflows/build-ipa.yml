@@ -25,9 +25,11 @@ jobs:
         with:
           path: app-source
 
-      - name: Select Xcode 26
+      - name: Select newest Xcode 26+
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.app
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "🔨 Usando: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
           swift --version
 
@@ -47,6 +49,7 @@ jobs:
 
           xcodebuild -project *.xcodeproj -scheme "$SCHEME" \
             -sdk iphoneos \
+            -destination "generic/platform=iOS" \
             -configuration "${{ inputs.configuration }}" \
             -archivePath "$GITHUB_WORKSPACE/build/$SCHEME.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
