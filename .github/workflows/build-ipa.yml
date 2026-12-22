@@ -25,6 +25,16 @@ jobs:
         with:
           path: app-source
 
+      - name: Flatten nested app-source (build.sh pushes the project inside the repo)
+        run: |
+          if [ -d app-source/app-source ]; then
+            shopt -s dotglob
+            mv app-source/app-source/* app-source/
+            rmdir app-source/app-source
+            echo "🔁 Proyecto reubicado a la raíz de app-source"
+          fi
+          ls -la app-source | head -20
+
       - name: Select newest Xcode 26+
         run: |
           XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
