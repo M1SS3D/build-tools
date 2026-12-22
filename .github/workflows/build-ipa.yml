@@ -57,6 +57,8 @@ jobs:
           echo "SCHEME=$SCHEME" >> $GITHUB_OUTPUT
           echo "🔨 Building $SCHEME from $PROJ (unsigned)..."
 
+          mkdir -p "$GITHUB_WORKSPACE/build"   # tee no crea directorios
+
           xcodebuild -project "$PROJ" -scheme "$SCHEME" \
             -sdk iphoneos \
             -destination "generic/platform=iOS" \
