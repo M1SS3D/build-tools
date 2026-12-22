@@ -29,6 +29,10 @@ jobs:
         run: |
           if [ -d app-source/app-source ]; then
             shopt -s dotglob
+            # El .github propio del proyecto no se necesita para compilar el IPA y colisiona
+            # con el .github de este repo (que contiene el workflow): si se copia, `mv` falla
+            # con "Directory not empty". Se elimina la copia anidada antes de mover.
+            rm -rf app-source/app-source/.github
             mv app-source/app-source/* app-source/
             rmdir app-source/app-source
             echo "🔁 Proyecto reubicado a la raíz de app-source"
