@@ -65,7 +65,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            archive 2>&1 | tee "$GITHUB_WORKSPACE/build/build.log"
+            archive 2>&1 | tee "$GITHUB_WORKSPACE/build/build.log" \
+            || echo "⚠️ xcodebuild devolvió un código distinto de 0; se comprueba el resultado real abajo"
+
+          # xcodebuild a veces devuelve 1 tras un ARCHIVE SUCCEEDED correcto:
+          # lo que decide es el log y que el .app exista (el paso siguiente falla si no).
+          if ! grep -q "\*\* ARCHIVE SUCCEEDED \*\*" "$GITHUB_WORKSPACE/build/build.log"; then
+            echo "❌ El archive falló. Últimas líneas del log:"
+            tail -50 "$GITHUB_WORKSPACE/build/build.log"
+            exit 1
+          fi
+          echo "✅ Archive correcto"
 
       - name: Package as IPA (manual, no exportArchive)
         run: |
