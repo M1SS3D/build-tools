@@ -92,12 +92,27 @@ git checkout main 2>/dev/null || git checkout master 2>/dev/null || true
 
 # ─── 3. DISPARAR WORKFLOW ───
 echo "🚀 Disparando GitHub Actions..."
-RUN_ID=$(gh workflow run "$WORKFLOW" \
+gh workflow run "$WORKFLOW" \
   --repo "$REPO_OWNER/$REPO_NAME" \
   --ref "$TMP_BRANCH" \
   ${SCHEME:+-f scheme="$SCHEME"} \
-  -f configuration="Release" \
-  --json databaseId --jq '.databaseId')
+  -f configuration="Release"
+
+# gh workflow run no devuelve el ID del run (gh < 2.62 no soporta --json aquí):
+# se localiza el run recién creado preguntando por la rama temporal.
+RUN_ID=""
+for _ in $(seq 1 20); do
+  sleep 5
+  RUN_ID=$(gh run list --repo "$REPO_OWNER/$REPO_NAME" \
+    --workflow="$WORKFLOW" --branch "$TMP_BRANCH" --limit 1 \
+    --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+  [ -n "$RUN_ID" ] && break
+done
+if [ -z "$RUN_ID" ]; then
+  echo "❌ No se encontró el run del workflow tras dispararlo."
+  gh api --method DELETE "repos/$REPO_OWNER/$REPO_NAME/git/refs/heads/$TMP_BRANCH" 2>/dev/null || true
+  exit 1
+fi
 
 echo "⏳ Esperando build (run #$RUN_ID)... esto tarda 3-6 minutos"
 gh run watch --repo "$REPO_OWNER/$REPO_NAME" "$RUN_ID" --interval 15 2>&1 | tail -5 || true
