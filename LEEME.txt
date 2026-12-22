@@ -95,3 +95,17 @@ SI ALGO FALLA
     - En la proxima sesion, dime el error y lo arreglamos
 
 ================================================================================
+
+================================================================================
+EXCLUIR CARPETAS PESADAS DEL BUILD: .buildignore (nuevo)
+================================================================================
+    build.sh ya NO sube todo lo que haya en la carpeta del proyecto.
+    Copia el proyecto con rsync respetando un archivo .buildignore
+    (un patrón por línea, estilo rsync) que pongas en la raíz del proyecto.
+
+    En ~/Documents/LumenMusic/.buildignore ya está configurado:
+        LumenMusic-Rust/   ← proyecto Rust aparte (7+ GB), nunca se sube
+        build/ DerivedData/ Payload/ *.ipa *.zip .DS_Store
+
+    Así el push a GitHub tarda segundos en vez de morir con 7 GB.
+    Si añades otra carpeta pesada a un proyecto, añádela ahí.
