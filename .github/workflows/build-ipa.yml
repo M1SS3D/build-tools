@@ -47,17 +47,17 @@ jobs:
         working-directory: app-source
         id: build
         run: |
+          # Nombre REAL del .xcodeproj (ls sobre un directorio listarÍa su contenido)
+          PROJ=$(find . -maxdepth 3 -name "*.xcodeproj" | head -1 | xargs -I{} basename {})
+          [ -n "$PROJ" ] || { echo "❌ No hay .xcodeproj en el repo"; exit 1; }
           SCHEME="${{ inputs.scheme }}"
           if [ -z "$SCHEME" ]; then
-            SCHEME=$(ls *.xcodeproj 2>/dev/null | head -1 | sed 's/\.xcodeproj//')
-            if [ -z "$SCHEME" ]; then
-              SCHEME=$(find . -name "*.xcodeproj" -maxdepth 3 | head -1 | xargs basename | sed 's/\.xcodeproj//')
-            fi
+            SCHEME=$(basename "$PROJ" .xcodeproj)
           fi
           echo "SCHEME=$SCHEME" >> $GITHUB_OUTPUT
-          echo "🔨 Building $SCHEME (unsigned)..."
+          echo "🔨 Building $SCHEME from $PROJ (unsigned)..."
 
-          xcodebuild -project *.xcodeproj -scheme "$SCHEME" \
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" \
             -sdk iphoneos \
             -destination "generic/platform=iOS" \
             -configuration "${{ inputs.configuration }}" \
