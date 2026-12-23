@@ -17,8 +17,8 @@ jobs:
         run: |
           curl -L -o zig.tar.xz https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz
           tar -xf zig.tar.xz
-          echo "$PWD/zig-aarch64-macos-0.17.1" >> $GITHUB_PATH
-          zig version
+          echo "ZIG_PATH=$PWD/zig-aarch64-macos-0.17.1" >> $GITHUB_ENV
+          "$PWD/zig-aarch64-macos-0.17.1/zig" version
 
       - name: Clone OpenTUI v0.9.19
         run: |
@@ -27,9 +27,11 @@ jobs:
 
       - name: Build OpenTUI for Catalina 10.15 (no video, no FFmpeg)
         working-directory: opentui-src
+        env:
+          ZIG_PATH: ${{ env.ZIG_PATH }}
         run: |
           echo "🔨 Compilando OpenTUI para macOS 10.15 (target aarch64-macos.10.15)..."
-          zig build -Dvideo=false -Dtarget=aarch64-macos.10.15 -Doptimize=ReleaseFast
+          "$ZIG_PATH/zig" build -Dvideo=false -Dtarget=aarch64-macos.10.15 -Doptimize=ReleaseFast
           echo "✅ Build completado"
           ls -la zig-out/lib/
 
