@@ -29,7 +29,7 @@ jobs:
         env:
           ZIG_PATH: ${{ env.ZIG_PATH }}
         run: |
-          cd opentui-src
+          cd opentui-src/packages/native
           echo "🔨 Compilando OpenTUI para macOS 10.15 (target aarch64-macos.10.15)..."
           "$ZIG_PATH/zig" build -Dvideo=false -Dtarget=aarch64-macos.10.15 -Doptimize=ReleaseFast
           echo "✅ Build completado"
@@ -37,9 +37,9 @@ jobs:
 
       - name: Verify libopentui.a targets 10.15
         run: |
-          file opentui-src/zig-out/lib/libopentui.a
+          file opentui-src/packages/native/zig-out/lib/libopentui.a
           # Verificar que no tiene símbolos VideoToolbox
-          if nm opentui-src/zig-out/lib/libopentui.a 2>/dev/null | grep -i "CVBufferCopyAttachments"; then
+          if nm opentui-src/packages/native/zig-out/lib/libopentui.a 2>/dev/null | grep -i "CVBufferCopyAttachments"; then
             echo "❌ ERROR: libopentui.a contiene símbolos VideoToolbox (macOS 13+)"
             exit 1
           else
@@ -50,5 +50,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: opentui-catalina-lib
-          path: opentui-src/zig-out/lib/libopentui.a
+          path: opentui-src/packages/native/zig-out/lib/libopentui.a
           retention-days: 7
