@@ -25,6 +25,14 @@ jobs:
           git clone --depth 1 --branch v0.9.19 https://github.com/anomalyco/opentui.git opentui-src
           ls -la opentui-src/
 
+      - name: Fetch Zig dependencies
+        env:
+          ZIG_PATH: ${{ env.ZIG_PATH }}
+        run: |
+          cd opentui-src/packages/native
+          echo "📦 Descargando dependencias Zig..."
+          "$ZIG_PATH/zig" fetch
+
       - name: Build OpenTUI for Catalina 10.15 (no video, no FFmpeg)
         env:
           ZIG_PATH: ${{ env.ZIG_PATH }}
