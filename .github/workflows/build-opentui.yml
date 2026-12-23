@@ -1,0 +1,52 @@
+name: Build OpenTUI for Catalina 10.15 (No Video)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build OpenTUI Native (macOS 10.15, no video)
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout build-tools repo (para scripts/artefactos)
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.17.1
+        run: |
+          curl -L -o zig.tar.xz https://ziglang.org/download/0.17.1/zig-macos-x86_64-0.17.1.tar.xz
+          tar -xf zig.tar.xz
+          echo "$PWD/zig-macos-x86_64-0.17.1" >> $GITHUB_PATH
+          zig version
+
+      - name: Clone OpenTUI v0.9.19
+        run: |
+          git clone --depth 1 --branch v0.9.19 https://github.com/anomalyco/opentui.git opentui-src
+          ls -la opentui-src/
+
+      - name: Build OpenTUI for Catalina 10.15 (no video, no FFmpeg)
+        working-directory: opentui-src
+        run: |
+          echo "🔨 Compilando OpenTUI para macOS 10.15 (target x86_64-macos.10.15)..."
+          zig build -Dvideo=false -Dtarget=x86_64-macos.10.15 -Doptimize=ReleaseFast
+          echo "✅ Build completado"
+          ls -la zig-out/lib/
+
+      - name: Verify libopentui.a targets 10.15
+        run: |
+          file opentui-src/zig-out/lib/libopentui.a
+          # Verificar que no tiene símbolos VideoToolbox
+          if nm opentui-src/zig-out/lib/libopentui.a 2>/dev/null | grep -i "CVBufferCopyAttachments"; then
+            echo "❌ ERROR: libopentui.a contiene símbolos VideoToolbox (macOS 13+)"
+            exit 1
+          else
+            echo "✅ libopentui.a NO contiene símbolos VideoToolbox"
+          fi
+
+      - name: Upload libopentui.a artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opentui-catalina-lib
+          path: opentui-src/zig-out/lib/libopentui.a
+          retention-days: 7
