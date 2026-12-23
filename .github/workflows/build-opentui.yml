@@ -29,7 +29,8 @@ jobs:
         run: |
           cd opentui-src
           echo "📦 Extrayendo dependencias Zig vendored..."
-          tar -xzf packages/native/src/vendor/zig-deps.tar.gz -C packages/native/
+          mkdir -p packages/native/zig-deps
+          tar -xzf packages/native/src/vendor/zig-deps.tar.gz -C packages/native/zig-deps/
           ls -la packages/native/zig-deps/
 
       - name: Build OpenTUI for Catalina 10.15 (no video, no FFmpeg)
