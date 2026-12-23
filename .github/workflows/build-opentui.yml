@@ -41,9 +41,10 @@ jobs:
           echo "🔨 Compilando OpenTUI para macOS 10.15 (target aarch64-macos.10.15)..."
           "$ZIG_PATH/zig" build -Dvideo=false -Dtarget=aarch64-macos.10.15 -Doptimize=ReleaseFast
           echo "✅ Build completado"
-          # Copiar lib a ubicación conocida para artifact (desde workspace root)
+          # Copiar lib y header a ubicación conocida para artifact (desde workspace root)
           mkdir -p ../../../artifact
           find . -name "libopentui.a" -type f -exec cp {} ../../../artifact/libopentui.a \;
+          find . -name "opentui.h" -type f -exec cp {} ../../../artifact/opentui.h \;
           ls -la ../../../artifact/
 
       - name: Verify libopentui.a targets 10.15
@@ -67,5 +68,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: opentui-catalina-lib
-          path: artifact/libopentui.a
+          path: artifact/
           retention-days: 7
