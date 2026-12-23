@@ -20,10 +20,17 @@ jobs:
           echo "ZIG_PATH=$PWD/zig-aarch64-macos-0.17.1" >> $GITHUB_ENV
           "$PWD/zig-aarch64-macos-0.17.1/zig" version
 
-      - name: Clone OpenTUI v0.9.19
+      - name: Clone OpenTUI v0.9.19 with submodules
         run: |
-          git clone --depth 1 --branch v0.9.19 https://github.com/anomalyco/opentui.git opentui-src
+          git clone --depth 1 --branch v0.9.19 --recurse-submodules https://github.com/anomalyco/opentui.git opentui-src
           ls -la opentui-src/
+          ls -la opentui-src/packages/native/zig-deps/ 2>/dev/null || echo "zig-deps no existe aún"
+
+      - name: Initialize submodules (zig-deps)
+        run: |
+          cd opentui-src
+          git submodule update --init --recursive --depth 1
+          ls -la packages/native/zig-deps/
 
       - name: Build OpenTUI for Catalina 10.15 (no video, no FFmpeg)
         env:
@@ -31,7 +38,6 @@ jobs:
         run: |
           cd opentui-src/packages/native
           echo "🔨 Compilando OpenTUI para macOS 10.15 (target aarch64-macos.10.15)..."
-          echo "📦 zig build descargará dependencias automáticamente..."
           "$ZIG_PATH/zig" build -Dvideo=false -Dtarget=aarch64-macos.10.15 -Doptimize=ReleaseFast
           echo "✅ Build completado"
           ls -la zig-out/lib/
