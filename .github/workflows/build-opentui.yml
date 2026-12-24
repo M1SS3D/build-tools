@@ -38,14 +38,16 @@ jobs:
           ZIG_PATH: ${{ env.ZIG_PATH }}
         run: |
           cd opentui-src/packages/native
-          echo "🔨 Compilando OpenTUI para macOS 10.15 Intel (target x86_64-macos.10.15)..."
-          "$ZIG_PATH/zig" build -Dvideo=false -Dtarget=x86_64-macos.10.15 -Doptimize=ReleaseFast
+          echo "🔨 Compilando OpenTUI para macOS 10.15 Intel (library-target x86_64-macos.10.15)..."
+          "$ZIG_PATH/zig" build -Dvideo=false -Dtarget=x86_64-macos.10.15 -Dlibrary-target=x86_64-macos.10.15 -Doptimize=ReleaseFast
           echo "✅ Build completado"
           # Copiar lib y header a ubicación conocida para artifact (desde workspace root)
           mkdir -p ../../../artifact
           find . -name "libopentui.a" -type f -exec cp {} ../../../artifact/libopentui.a \;
           find . -name "opentui.h" -type f -exec cp {} ../../../artifact/opentui.h \;
           ls -la ../../../artifact/
+          echo "=== ARQUITECTURA DEL ARTIFACT ==="
+          lipo -info ../../../artifact/libopentui.a || file ../../../artifact/libopentui.a
 
       - name: Verify libopentui.a targets 10.15
         run: |
@@ -56,6 +58,14 @@ jobs:
           fi
           echo "📦 Lib encontrado en: $LIB_PATH"
           file "$LIB_PATH"
+          # Verificar arquitectura x86_64 (Intel)
+          ARCH=$(lipo -info "$LIB_PATH" 2>/dev/null || file "$LIB_PATH")
+          echo "Arquitectura: $ARCH"
+          if ! echo "$ARCH" | grep -q "x86_64"; then
+            echo "❌ ERROR: la lib no es x86_64 (Intel). Arquitectura: $ARCH"
+            exit 1
+          fi
+          echo "✅ Arquitectura x86_64 correcta"
           # Verificar que no tiene símbolos VideoToolbox
           if nm "$LIB_PATH" 2>/dev/null | grep -i "CVBufferCopyAttachments"; then
             echo "❌ ERROR: libopentui.a contiene símbolos VideoToolbox (macOS 13+)"
